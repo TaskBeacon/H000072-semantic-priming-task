@@ -1,0 +1,15 @@
+id: H000072
+slug: semantic-priming-task
+title: Semantic Priming Task
+acquisition: behavior
+variant: html
+cognitive_domain: [language, semantic-memory, lexical-access]
+maturity: draft
+version: {release_tag: v0.1.0}
+contracts: {taps: v0.2.0}
+runtime: {profile: web}
+evidence:
+  - https://doi.org/10.1037/0096-3445.106.3.226
+  - https://doi.org/10.1037/0033-295X.107.4.786
+  - https://doi.org/10.3758/s13428-012-0304-z
+maintainer: [TaskBeacon]
