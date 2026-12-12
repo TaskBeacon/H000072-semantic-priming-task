@@ -33,7 +33,10 @@ export function runTrial(
 ) {
   const { settings, stimBank } = options;
   const triggers = triggerMap(settings);
-  Object.entries({ ...plan, phase: "target" }).forEach(([key, value]) =>
+  const keys = settings.key_list as string[];
+  const responses = { [keys[0]]: triggers.response_word, [keys[1]]: triggers.response_nonword };
+  Object.entries({ ...plan, phase: "target", block_idx: plan.is_practice ? -1 : 0,
+    subject_id: settings.subject_id, run_mode: settings.preview_mode === "demo" ? "demo" : "human" }).forEach(([key, value]) =>
     trial.setTrialState(key, value)
   );
 
@@ -61,7 +64,7 @@ export function runTrial(
   fixation.show({
     duration: fixationDuration,
     onset_trigger: triggers.fixation
-  });
+  }).to_dict();
 
   const primeDuration = duration(settings, "prime_duration", 0.15);
   const prime = trial
@@ -74,12 +77,12 @@ export function runTrial(
       plan.lexicality === "nonword"
         ? triggers.prime_nonword_trial
         : triggers[`prime_${plan.relation}`]
-  });
+  }).to_dict();
 
   const isiDuration = duration(settings, "isi_duration", 0.05);
   const isi = trial.unit("isi").addStim(stimBank.get("blank"));
   context(isi, "isi", isiDuration, [], "blank");
-  isi.show({ duration: isiDuration, onset_trigger: triggers.isi });
+  isi.show({ duration: isiDuration, onset_trigger: triggers.isi }).to_dict();
 
   const responseWindow = duration(settings, "response_window", 3);
   const target = trial
@@ -89,21 +92,21 @@ export function runTrial(
     target,
     "target",
     responseWindow,
-    ["f", "j"],
+    keys,
     `target_${plan.item_id}`
   );
   target.captureResponse({
-    keys: ["f", "j"],
+    keys: keys,
     correct_keys: [plan.correct_key],
     duration: responseWindow,
     onset_trigger: triggers[`target_${plan.lexicality}`],
-    response_trigger: {
-      f: triggers.response_word,
-      j: triggers.response_nonword
-    },
+    response_trigger: responses,
     timeout_trigger: triggers.timeout,
     terminate_on_response: true
-  });
+  }).set_state({
+    response_trigger: (s:TrialSnapshot) => responses[targetResponse(s) ?? ""] ?? null,
+    timeout_trigger: (s:TrialSnapshot) => s.units.target.timeout_triggered ? triggers.timeout : null
+  }).to_dict();
 
   const feedbackDuration = duration(settings, "feedback_duration", 0.5);
   const feedback = trial
@@ -129,18 +132,18 @@ export function runTrial(
   feedback.show({
     duration: feedbackDuration,
     onset_trigger: triggers.feedback
-  });
+  }).to_dict();
 
   const itiDuration = duration(settings, "iti_duration", 1.5);
   const iti = trial.unit("iti").addStim(stimBank.get("blank"));
   context(iti, "iti", itiDuration, [], "blank");
-  iti.show({ duration: itiDuration, onset_trigger: triggers.iti });
+  iti.show({ duration: itiDuration, onset_trigger: triggers.iti }).to_dict();
 
   trial.finalize((snapshot, _runtime, helpers) => {
     const response = targetResponse(snapshot);
     const correct = response === plan.correct_key;
     helpers.setTrialState("response_key", response ?? "");
-    helpers.setTrialState("response_rt", snapshot.units.target?.rt ?? null);
+    helpers.setTrialState("response_rt", response ? snapshot.units.target?.rt ?? null : null);
     helpers.setTrialState("correct", correct);
     helpers.setTrialState(
       "outcome",

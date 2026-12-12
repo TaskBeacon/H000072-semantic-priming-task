@@ -1,3 +1,4 @@
+import { PythonRandom } from "psyflow-web";
 import type { ReducedTrialRow } from "psyflow-web";
 
 export interface StimulusRow {
@@ -18,7 +19,7 @@ export interface TrialPlan {
   target: string;
   lexicality: "word" | "nonword";
   relation: "related" | "unrelated" | "none";
-  correct_key: "f" | "j";
+  correct_key: string;
   fas: number;
   counterbalance_list: "A" | "B";
   is_practice: boolean;
@@ -67,26 +68,9 @@ export function resolveCounterbalance(
   subjectId: unknown,
   fallback: unknown = "A"
 ): "A" | "B" {
-  const digits = String(subjectId ?? "").replace(/\D/g, "");
-  if (digits) return Number(digits) % 2 === 1 ? "A" : "B";
+  const digits = String(subjectId ?? "").trim();
+  if (/^\d+$/.test(digits)) return Number(digits) % 2 === 1 ? "A" : "B";
   return String(fallback).toUpperCase() === "B" ? "B" : "A";
-}
-
-function seededShuffle<T>(items: T[], seed: number): T[] {
-  let state = seed >>> 0;
-  const random = () => {
-    state += 0x6d2b79f5;
-    let value = state;
-    value = Math.imul(value ^ (value >>> 15), value | 1);
-    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
-    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
-  };
-  const result = [...items];
-  for (let index = result.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(random() * (index + 1));
-    [result[index], result[swapIndex]] = [result[swapIndex], result[index]];
-  }
-  return result;
 }
 
 export function plans(
@@ -96,11 +80,18 @@ export function plans(
     listName: "A" | "B";
     seed: number;
     itemLimit?: number;
+    keys?: string[];
   }
 ): TrialPlan[] {
   const selected = rows
     .filter((row) => row.phase === (options.practice ? "practice" : "scored"))
     .slice(0, options.itemLimit);
+  const keys = options.keys ?? ["f", "j"];
+  if (keys.length !== 2 || new Set(keys).size !== 2) throw new Error("Two distinct lexical decision keys required");
+  if (!selected.length || selected.length !== (options.itemLimit ?? selected.length)
+    || new Set(selected.map(row => row.item_id)).size !== selected.length
+    || new Set(selected.flatMap(row => [row.target.toLowerCase(), row.nonword.toLowerCase()])).size !== selected.length * 2)
+    throw new Error("Invalid item limit or duplicate item/target");
   const records = selected.flatMap((row, rowIndex) => {
     const relatedOnA = rowIndex % 2 === 0;
     const relation: "related" | "unrelated" =
@@ -116,7 +107,7 @@ export function plans(
         target: row.target,
         lexicality: "word" as const,
         relation,
-        correct_key: "f" as const,
+        correct_key: keys[0],
         fas: row.fas
       },
       {
@@ -125,12 +116,12 @@ export function plans(
         target: row.nonword,
         lexicality: "nonword" as const,
         relation: "none" as const,
-        correct_key: "j" as const,
+        correct_key: keys[1],
         fas: row.fas
       }
     ];
   });
-  return seededShuffle(records, options.seed + (options.practice ? 1 : 100)).map(
+  return new PythonRandom(options.seed + (options.practice ? 1 : 100)).shuffle(records).map(
     (record, index) => {
       const condition = `${record.lexicality}_${record.relation}`;
       return {
@@ -149,7 +140,7 @@ const truthy = (value: unknown) =>
   value === true || String(value).toLowerCase() === "true";
 
 export function summary(rows: ReducedTrialRow[]) {
-  const scored = rows.filter((row) => !truthy(row.is_practice));
+  const scored = rows.filter((row) => (row.lexicality === "word" || row.lexicality === "nonword") && !truthy(row.is_practice));
   const accuracy = (subset: ReducedTrialRow[]) =>
     subset.length
       ? subset.filter((row) => truthy(row.correct)).length / subset.length
@@ -157,11 +148,12 @@ export function summary(rows: ReducedTrialRow[]) {
   const meanCorrectRt = (subset: ReducedTrialRow[]) => {
     const values = subset
       .filter((row) => truthy(row.correct))
+      .filter(row => row.response_rt != null && row.response_rt !== "")
       .map((row) => Number(row.response_rt))
-      .filter(Number.isFinite);
+      .filter(value => Number.isFinite(value) && value >= 0);
     return values.length
-      ? values.reduce((total, value) => total + value, 0) / values.length
-      : 0;
+      ? 1000 * values.reduce((total, value) => total + value, 0) / values.length
+      : null;
   };
   const words = scored.filter((row) => row.lexicality === "word");
   const nonwords = scored.filter((row) => row.lexicality === "nonword");
@@ -173,8 +165,8 @@ export function summary(rows: ReducedTrialRow[]) {
     accuracy: accuracy(scored),
     word_accuracy: accuracy(words),
     nonword_accuracy: accuracy(nonwords),
-    related_rt_ms: relatedRt * 1000,
-    unrelated_rt_ms: unrelatedRt * 1000,
-    priming_effect_ms: (unrelatedRt - relatedRt) * 1000
+    related_rt_ms: relatedRt,
+    unrelated_rt_ms: unrelatedRt,
+    priming_effect_ms: relatedRt === null || unrelatedRt === null ? null : unrelatedRt - relatedRt
   };
 }

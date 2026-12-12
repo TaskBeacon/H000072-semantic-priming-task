@@ -51,6 +51,7 @@ function waitScreen(
     trial_index: index,
     condition: id
   });
+  trial.excludeFromReduced();
   const unit = trial.unit(id).addStim(
     values
       ? (_snapshot, runtime) =>
@@ -86,7 +87,7 @@ function compileTrial(
   return trial.build();
 }
 
-function buildTrials(
+export function buildTrials(
   settings: Settings,
   stimBank: StimBank,
   rows: StimulusRow[]
@@ -97,11 +98,13 @@ function buildTrials(
     settings.counterbalance_list
   );
   const seed = Number(settings.random_seed ?? 72072);
-  const practice = plans(rows, { practice: true, listName, seed });
+  const keys = settings.key_list as string[];
+  const practice = plans(rows, { practice: true, listName, seed, keys });
   const scored = plans(rows, {
     practice: false,
     listName,
     seed,
+    keys,
     itemLimit: Number(settings.scored_item_limit ?? 24)
   });
   const trials = [
@@ -120,7 +123,7 @@ function buildTrials(
         accuracy: percent(result.accuracy),
         word_accuracy: percent(result.word_accuracy),
         nonword_accuracy: percent(result.nonword_accuracy),
-        priming_effect: result.priming_effect_ms.toFixed(0)
+        priming_effect: result.priming_effect_ms === null ? "N/A" : result.priming_effect_ms.toFixed(0) + " ms"
       };
     })
   );

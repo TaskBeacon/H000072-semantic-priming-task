@@ -1,10 +1,10 @@
 subinfo_fields:
   - {name: subject_id, type: int, constraints: {min: 101, max: 999, digits: 3}}
-subinfo_mapping: {subject_id: Participant ID}
+subinfo_mapping: {subject_id: Participant ID, Participant Information: Participant Information, registration_failed: Registration failed, registration_successful: Registration successful, invalid_input: "Invalid {field}"}
 window: {size: [1280, 800], units: deg, screen: 0, bg_color: black, fullscreen: false, monitor_width_cm: 35.5, monitor_distance_cm: 50}
 task:
   task_name: Semantic Priming Task
-  save_path: ./outputs/web
+  save_path: ./outputs/human
   language: English
   total_blocks: 2
   total_trials: 54
@@ -19,17 +19,17 @@ task:
   phase_order: [instruction, fixation, prime, isi, target, feedback, iti, good_bye]
 timing: {fixation_duration: 0.5, prime_duration: 0.15, isi_duration: 0.05, response_window: 3.0, feedback_duration: 0.5, iti_duration: 1.5}
 stimuli:
-  instruction: {type: text, font: "Courier New", text: "Decide whether each lowercase letter string is an English word.\nAn uppercase word will appear briefly before it.\n\nF = WORD     J = NONWORD\n\nRespond quickly and accurately. Press SPACE to begin practice.", color: white, height: 0.65}
-  fixation: {type: text, font: "Courier New", text: "+", color: white, height: 0.8}
-  prime: {type: text, font: "Courier New", text: "PRIME", color: white, height: 1.1}
-  blank: {type: text, font: "Courier New", text: "", color: white, height: 1.1}
-  target: {type: text, font: "Courier New", text: "target", color: white, height: 1.1}
-  feedback_correct: {type: text, font: "Courier New", text: CORRECT, color: "#4ade80", height: 0.9}
-  feedback_incorrect: {type: text, font: "Courier New", text: INCORRECT, color: "#fb7185", height: 0.9}
-  feedback_timeout: {type: text, font: "Courier New", text: TOO SLOW, color: "#facc15", height: 0.9}
-  practice_summary: {type: text, font: "Courier New", text: "Practice complete.\n\nRemember: F = WORD, J = NONWORD.\nPress SPACE to begin the task.", color: white, height: 0.65}
-  good_bye: {type: text, font: "Courier New", text: "Task complete\n\nOverall accuracy: {accuracy}\nWord accuracy: {word_accuracy}\nNonword accuracy: {nonword_accuracy}\nPriming effect: {priming_effect} ms\n\nPress SPACE to exit.", color: white, height: 0.62}
+  instruction: {type: text, font: "Courier New", text: "Decide whether each lowercase letter string is an English word.\nAn uppercase word will appear briefly before it.\n\nF = WORD     J = NONWORD\n\nRespond quickly and accurately. Press SPACE to begin practice.", color: white, height: 0.65, wrapWidth: 24, pos: [0, 0]}
+  fixation: {type: text, font: "Courier New", text: "+", color: white, height: 0.8, pos: [0, 0]}
+  prime: {type: text, font: "Courier New", text: "PRIME", color: white, height: 1.1, pos: [0, 0]}
+  blank: {type: text, font: "Courier New", text: "", color: white, height: 1.1, pos: [0, 0]}
+  target: {type: text, font: "Courier New", text: "target", color: white, height: 1.1, pos: [0, 0]}
+  feedback_correct: {type: text, font: "Courier New", text: CORRECT, color: "#4ade80", height: 0.9, pos: [0, 0]}
+  feedback_incorrect: {type: text, font: "Courier New", text: INCORRECT, color: "#fb7185", height: 0.9, pos: [0, 0]}
+  feedback_timeout: {type: text, font: "Courier New", text: TOO SLOW, color: "#facc15", height: 0.9, pos: [0, 0]}
+  practice_summary: {type: text, font: "Courier New", text: "Practice complete.\n\nRemember: F = WORD, J = NONWORD.\nPress SPACE to begin the task.", color: white, height: 0.65, wrapWidth: 22, pos: [0, 0]}
+  good_bye: {type: text, font: "Courier New", text: "Task complete\n\nOverall accuracy: {accuracy}\nWord accuracy: {word_accuracy}\nNonword accuracy: {nonword_accuracy}\nPriming effect: {priming_effect}\n\nPress SPACE to exit.", color: white, height: 0.62, wrapWidth: 24, pos: [0, 0]}
 triggers:
   map: {experiment_start: 1, block_start: 10, fixation: 20, prime_related: 30, prime_unrelated: 31, prime_nonword_trial: 32, isi: 40, target_word: 50, target_nonword: 51, response_word: 60, response_nonword: 61, timeout: 62, feedback: 70, iti: 80, block_end: 90, experiment_end: 99}
-  driver: {type: browser_event}
+  driver: {type: mock, print_codes: true}
   policy: {strict: false}
